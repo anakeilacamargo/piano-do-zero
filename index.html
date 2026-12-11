@@ -4,86 +4,65 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Piano do Zero</title>
-<meta name="claude:search" content="Aplicativo web que ensina piano para iniciantes adultos: a pessoa toca no próprio piano e o app ouve pelo microfone e confere a nota. Mostra partitura, toca as músicas com som de piano, deixa adicionar partituras (MusicXML ou digitando as notas) e transcreve as notas de uma melodia gravada ou de um arquivo de áudio. Parecido com Simply Piano ou Yousician.">
+<meta name="claude:search" content="Tutorial de piano interativo no estilo dos vídeos do YouTube (Synthesia): as notas caem em barras coloridas até um teclado e a música espera a pessoa tocar a tecla certa no próprio piano, ouvindo pelo microfone. Ensina iniciantes adultos, tem modo demo com som de piano, controle de velocidade e deixa adicionar músicas (digitando, MusicXML ou ouvindo um áudio).">
 <style>
-:root{--bg:#14121f;--card:#1e1b2e;--ink:#f3f0ff;--mute:#9a94b8;--acc:#a78bfa;--ok:#4ade80;--bad:#f87171;--key:#fff;--line:#6f6891}
+:root{--bg:#14121f;--card:#1e1b2e;--ink:#f3f0ff;--mute:#9a94b8;--acc:#a78bfa;--ok:#4ade80;--bad:#f87171}
 *{box-sizing:border-box;margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;padding:14px;max-width:820px;margin:auto;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;padding:12px;max-width:900px;margin:auto;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-h1{font-size:22px}
-.sub{color:var(--mute);font-size:13px;margin-bottom:12px}
+h1{font-size:20px}
 .btn{background:var(--acc);color:#14121f;border:0;border-radius:10px;padding:9px 14px;font-weight:600;font-size:14px;cursor:pointer}
 .btn.ghost{background:#2a2640;color:var(--ink)}
 .btn:disabled{opacity:.6}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.card{background:var(--card);border-radius:14px;padding:12px;margin-bottom:10px}
 </style>
 </head>
 <body>
 <style>
-.mic{display:flex;align-items:center;gap:12px}
-.mic .big{font-size:28px;font-weight:800;min-width:96px;text-align:center}
-.meter{height:8px;background:#2a2640;border-radius:4px;overflow:hidden;margin-top:8px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.mic{display:flex;align-items:center;gap:10px}
+.mic .big{font-size:22px;font-weight:800;min-width:64px;text-align:center}
+.meter{height:6px;width:90px;background:#2a2640;border-radius:3px;overflow:hidden;margin-top:5px}
 .meter i{display:block;height:100%;width:0;background:var(--acc)}
-.mstat{font-size:12px;color:var(--mute);margin-top:4px}
-</style>
-<h1>🎹 Piano do Zero</h1>
-<div class="sub">Toque no seu piano a nota roxa. O app ouve e confere.</div>
-<div class="card mic">
-  <div class="big" id="heard">—</div>
-  <div style="flex:1">
-    <button class="btn" id="micBtn">🎤 Ativar microfone</button>
-    <div class="meter"><i id="lvl"></i></div>
-    <div class="mstat" id="mstat">Deixe o celular ou o computador perto do piano.</div>
-  </div>
-</div>
-
-<style>
-.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px}
+.mstat{font-size:12px;color:var(--mute);margin-bottom:10px}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px}
 .tab{flex:none;background:var(--card);color:var(--ink);border:1px solid #33304a;border-radius:20px;padding:7px 13px;font-size:14px;cursor:pointer}
 .tab.on{background:var(--acc);color:#14121f;border-color:var(--acc);font-weight:600}
 .tab.add{border-style:dashed;color:var(--acc)}
-.card h2{font-size:17px;margin-bottom:4px}
-.card p{color:var(--mute);font-size:14px}
-.learn{margin-top:8px;font-size:13px;color:var(--acc)}
 </style>
-<div class="tabs" id="tabs"></div>
-<div class="card" id="lesson">
-  <h2 id="ltitle"></h2>
-  <p id="ldesc"></p>
-  <div class="learn" id="llearn"></div>
-  <div class="row">
-    <button class="btn" id="playNote">🔊 Ouvir a nota</button>
-    <button class="btn ghost" id="playSong">▶ Ouvir a música</button>
-    <button class="btn ghost" id="restart">↺ Recomeçar</button>
-    <button class="btn ghost" id="del" hidden>🗑 Apagar</button>
+<div class="top">
+  <h1>🎹 Piano do Zero</h1>
+  <div class="mic">
+    <div><button class="btn" id="micBtn">🎤 Ativar microfone</button><div class="meter"><i id="lvl"></i></div></div>
+    <div class="big" id="heard">—</div>
   </div>
 </div>
+<div class="mstat" id="mstat">As notas caem até o teclado. Quando chegam, a música espera você tocar a tecla certa no seu piano.</div>
+<div class="tabs" id="tabs"></div>
 
 <style>
-.staffbox{overflow-x:auto;background:var(--card);border-radius:12px;margin-bottom:8px;scroll-behavior:smooth}
-.fb{min-height:26px;font-size:15px;margin-bottom:6px;font-weight:600}
+.ctrl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.ctrl select{background:#2a2640;color:var(--ink);border:0;border-radius:10px;padding:9px;font-size:14px}
+.ttl{font-weight:700;font-size:16px}
+.desc{color:var(--mute);font-size:13px;margin-bottom:8px}
+#stage{display:block;width:100%;border-radius:12px;background:#0d0b16;touch-action:none}
+.fb{min-height:26px;font-size:15px;font-weight:600;margin-top:8px}
 .fb.ok{color:var(--ok)}.fb.bad{color:var(--bad)}
+.hint{color:var(--mute);font-size:12px;margin:4px 0 14px}
 </style>
-<div class="staffbox" id="staffbox"><svg id="staff" height="215"></svg></div>
+<div class="ttl" id="ltitle"></div>
+<div class="desc" id="ldesc"></div>
+<div class="ctrl">
+  <button class="btn" id="playBtn">▶ Começar</button>
+  <button class="btn ghost" id="demoBtn">👀 Assistir com som</button>
+  <button class="btn ghost" id="restart">↺</button>
+  <select id="speed"><option value=".5">0,5×</option><option value=".75" selected>0,75×</option><option value="1">1×</option><option value="1.25">1,25×</option></select>
+  <button class="btn ghost" id="del" hidden>🗑</button>
+</div>
+<canvas id="stage"></canvas>
 <div class="fb" id="fb"></div>
-
-<style>
-.kb{position:relative;display:flex;height:180px;border-radius:0 0 10px 10px;overflow:hidden;background:#000;padding:0 0 3px}
-.w{flex:1;background:var(--key);border:1px solid #bbb;border-radius:0 0 6px 6px;position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:6px;color:#555;font-size:10px;touch-action:none}
-.w.down,.w.heard{background:#d8d8d8}
-.w.tgt{background:#c4b5fd;box-shadow:inset 0 0 0 3px var(--acc)}
-.w.good{background:#86efac}.w.wrong{background:#fca5a5}
-.b{position:absolute;top:0;height:62%;background:#111;border-radius:0 0 5px 5px;z-index:2;touch-action:none}
-.b.down,.b.heard{background:#555}
-.b.tgt{background:#7c3aed;box-shadow:0 0 0 2px var(--acc)}
-.b.good{background:#16a34a}.b.wrong{background:#dc2626}
-.fing{position:absolute;top:8px;font-weight:700;color:#4c1d95;font-size:15px}
-.nn{font-weight:600}
-.hint{color:var(--mute);font-size:12px;margin:10px 0 16px}
-</style>
-<div class="kb" id="kb"></div>
-<div class="hint">A oitava não importa: qualquer Dó do seu piano conta como Dó. Sem piano por perto? Toque na tela.</div>
+<div class="hint">A oitava não importa: qualquer Dó do seu piano conta. Sem piano por perto? Toque nas teclas da tela.</div>
 
 <style>
 #add{display:none}
@@ -125,8 +104,9 @@ textarea{height:110px;margin-top:8px}
   <div class="addst" id="addst"></div>
 </div>
 
+
 <script>
-/* ===== notas ===== */
+/* ===== notas e músicas ===== */
 const NAMES=['Dó','Dó#','Ré','Ré#','Mi','Fá','Fá#','Sol','Sol#','Lá','Lá#','Si'];
 const BLACK=[1,3,6,8,10];
 const pc=m=>((m%12)+12)%12;
@@ -136,19 +116,21 @@ const $=id=>document.getElementById(id);
 const N={C:60,D:62,E:64,F:65,G:67,A:69,B:71};
 const seq=s=>s.split(' ').map(x=>[N[x]]);
 const BUILT=[
- {id:'L0',t:'1 · Achando o Dó',d:'O Dó é a tecla branca logo à esquerda de cada grupo de 2 teclas pretas. Toque o Dó 3 vezes no seu piano.',l:'Geografia do teclado: grupos de 2 e 3 teclas pretas',s:[[60],[60],[60]]},
- {id:'L1',t:'2 · Dó Ré Mi',d:'Três teclas brancas seguidas, subindo e descendo. Dedos 1, 2 e 3 da mão direita.',l:'Notas vizinhas, subir e descer, dedilhado',s:seq('C D E E D C'),f:[1,2,3,3,2,1]},
- {id:'L2',t:'3 · Cinco dedos',d:'Cada dedo da mão direita numa tecla, de Dó a Sol.',l:'Posição de mão e escala de 5 notas',s:seq('C D E F G F E D C'),f:[1,2,3,4,5,4,3,2,1]},
- {id:'L3',t:'4 · Ode à Alegria',d:'Sua primeira música (Beethoven). Só usa Mi, Fá, Sol, Ré e Dó.',l:'Ler melodia, repetição e frases',s:seq('E E F G G F E D C C D E D C C'),dur:[.5,.5,.5,.5,.5,.5,.5,.5,.5,.5,.5,.5,.75,.25,1]},
- {id:'L4',t:'5 · Primeiro acorde',d:'Dó, Mi e Sol juntos = Dó maior (dedos 1, 3, 5). Depois Fá maior e Sol maior.',l:'Tríades: raiz + terça + quinta',s:[[60,64,67],[65,69,72],[67,71,74],[60,64,67]],dur:[1,1,1,1.5]}
+ {id:'L0',t:'1 · Achando o Dó',d:'O Dó é a tecla branca logo à esquerda de cada grupo de 2 teclas pretas.',s:[[60],[60],[60]],dur:[1,1,1.5]},
+ {id:'L1',t:'2 · Dó Ré Mi',d:'Três teclas vizinhas, subindo e descendo. Dedos 1, 2 e 3 da mão direita.',s:seq('C D E E D C'),f:[1,2,3,3,2,1]},
+ {id:'L2',t:'3 · Cinco dedos',d:'Cada dedo da mão direita numa tecla, de Dó a Sol.',s:seq('C D E F G F E D C'),f:[1,2,3,4,5,4,3,2,1]},
+ {id:'L3',t:'4 · Ode à Alegria',d:'Sua primeira música (Beethoven). Só usa Mi, Fá, Sol, Ré e Dó.',s:seq('E E F G G F E D C C D E E D D E E F G G F E D C C D E D C C'),
+   f:[3,3,4,5,5,4,3,2,1,1,2,3,3,2,2,3,3,4,5,5,4,3,2,1,1,2,3,2,1,1],
+   dur:[.6,.6,.6,.6,.6,.6,.6,.6,.6,.6,.6,.6,.9,.3,1.2,.6,.6,.6,.6,.6,.6,.6,.6,.6,.6,.6,.6,.9,.3,1.2]},
+ {id:'L4',t:'5 · Primeiro acorde',d:'Dó + Mi + Sol juntos = Dó maior (dedos 1, 3, 5). Depois Fá maior e Sol maior.',s:[[60,64,67],[65,69,72],[67,71,74],[60,64,67]],dur:[1.5,1.5,1.5,2]}
 ];
 let user=[],done={};
 try{user=JSON.parse(localStorage.getItem('piano-songs')||'[]');done=JSON.parse(localStorage.getItem('piano-done')||'{}')}catch(e){}
 const store=()=>{try{localStorage.setItem('piano-songs',JSON.stringify(user));localStorage.setItem('piano-done',JSON.stringify(done))}catch(e){}};
 const all=()=>BUILT.concat(user);
-let cur=0,step=0;
+let cur=0;
 const song=()=>all()[cur];
-const durOf=(S,i)=>(S.dur&&S.dur[i])||.55;
+const durOf=(S,i)=>(S.dur&&S.dur[i])||.8;
 
 /* ===== som (piano sintetizado) ===== */
 let ctx=null,unlocked=false,muteUntil=0,timers=[];
@@ -168,85 +150,130 @@ function tone(m,t,len){const c=audio();if(!c)return;t=t||c.currentTime;len=len||
     o.frequency.value=f*k*(1+.0005*k*k);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+.004);
     g.gain.exponentialRampToValueAtTime(a*.35,t+dec*.35);g.gain.setValueAtTime(a*.35,t+Math.max(len,dec*.35));g.gain.exponentialRampToValueAtTime(.0001,end);
     o.connect(g);g.connect(lp);o.start(t);o.stop(end+.05)})}
-function stopPlay(){timers.forEach(clearTimeout);timers=[]}
-function playSteps(S,from,to){const c=audio();if(!c)return;stopPlay();let t=c.currentTime+.08;
-  for(let i=from;i<to;i++){const ch=S.s[i],d=durOf(S,i);ch.forEach(m=>tone(m,t,d));
-    timers.push(setTimeout(()=>ch.forEach(m=>flash(m,'down',Math.max(150,d*800))),(t-c.currentTime)*1000));t+=d}
-  muteUntil=t+.6}
-$('playNote').onclick=()=>{const S=song();if(step<S.s.length)playSteps(S,step,step+1)};
-$('playSong').onclick=()=>playSteps(song(),0,song().s.length);
 
-/* ===== teclado na tela ===== */
-const kb=$('kb');let keys={},LOW=60,HIGH=83;
-function buildKb(){
-  const ms=song().s.flat();let lo=Math.min(...ms),hi=Math.max(...ms);
-  LOW=12*Math.floor(lo/12);HIGH=12*Math.floor(hi/12)+11;if(HIGH-LOW<23)HIGH=LOW+23;if(HIGH-LOW>35)HIGH=LOW+35;
-  kb.innerHTML='';keys={};
-  const wh=[];for(let m=LOW;m<=HIGH;m++)if(!BLACK.includes(pc(m)))wh.push(m);
-  const W=100/wh.length;
-  wh.forEach(m=>{const e=document.createElement('div');e.className='w';e.dataset.m=m;e.innerHTML='<span class="nn">'+(pc(m)===0?nmo(m):nm(m))+'</span>';kb.appendChild(e);keys[m]=e});
-  wh.forEach((m,i)=>{const n=m+1;if(n<=HIGH&&BLACK.includes(pc(n))){const e=document.createElement('div');e.className='b';e.dataset.m=n;e.style.width=W*.6+'%';e.style.left=((i+1)*W-W*.3)+'%';kb.appendChild(e);keys[n]=e}});
+// prévia rápida (tela de adicionar música)
+let pv=[];
+function playSteps(S){const c=audio();if(!c)return;let t=c.currentTime+.08;S.s.forEach((ch,i)=>{const d=durOf(S,i);ch.forEach(m=>tone(m,t,d));t+=d});muteUntil=t+.6}
+
+/* ===== tutorial: notas caindo ===== */
+const LEAD=2.2,PPS=150; // segundos antes da 1ª nota; pixels por segundo
+let starts=[],endT=0,t=0,step=0,mode='stop',demoIdx=0,waitSince=null,taught=false,speed=.75,last=0;
+let LOW=60,HIGH=83,keyFx={},heardSet=new Set(),banner='';
+const cv=$('stage'),g=cv.getContext('2d');
+let W=0,H=0,KB=0,dpr=1;
+function size(){dpr=window.devicePixelRatio||1;W=cv.clientWidth;KB=Math.round(Math.min(150,Math.max(100,W*.26)));H=Math.round(Math.min(560,Math.max(360,innerHeight*.55)));
+  cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+'px';g.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',size);
+function range(){const ms=song().s.flat();let lo=Math.min(...ms),hi=Math.max(...ms);
+  LOW=12*Math.floor(lo/12);HIGH=12*Math.floor(hi/12)+11;if(HIGH-LOW<23)HIGH=LOW+23;if(HIGH-LOW>35)HIGH=LOW+35}
+const fit=m=>{while(m<LOW)m+=12;while(m>HIGH)m-=12;return m};
+function whites(){const a=[];for(let m=LOW;m<=HIGH;m++)if(!BLACK.includes(pc(m)))a.push(m);return a}
+function keyRect(m){m=fit(m);const wh=whites(),ww=W/wh.length;
+  if(!BLACK.includes(pc(m))){const i=wh.indexOf(m);return{x:i*ww,w:ww,b:false}}
+  const i=wh.indexOf(m-1);return{x:(i+1)*ww-ww*.3,w:ww*.6,b:true}}
+function timeline(){const S=song();starts=[];let s=LEAD;S.s.forEach((_,i)=>{starts.push(s);s+=durOf(S,i)});endT=s}
+
+function rr(x,y,w,h,r){g.beginPath();g.roundRect?g.roundRect(x,y,w,h,r):g.rect(x,y,w,h);g.fill()}
+function draw(){
+  const S=song(),top=H-KB;g.clearRect(0,0,W,H);
+  g.fillStyle='#0d0b16';g.fillRect(0,0,W,top);
+  // linhas-guia em cada Dó
+  const wh=whites(),ww=W/wh.length;g.fillStyle='#1d1a2c';
+  wh.forEach((m,i)=>{if(pc(m)===0)g.fillRect(i*ww,0,1,top)});
+  // barras das notas
+  g.save();g.beginPath();g.rect(0,0,W,top);g.clip();
+  g.font='600 12px system-ui';g.textAlign='center';
+  for(let i=0;i<S.s.length;i++){
+    const y2=top-(starts[i]-t)*PPS*speed,y1=y2-durOf(S,i)*PPS*speed+3;
+    if(y2<-10)break;if(y1>top)continue;
+    S.s[i].forEach(m=>{const r=keyRect(m);
+      const doneN=i<step,curN=i===step;
+      g.fillStyle=doneN?'#22c55e88':r.b?'#7c3aed':'#a78bfa';
+      if(curN&&mode==='play'){g.shadowColor='#c4b5fd';g.shadowBlur=waitSince?18:8}
+      rr(r.x+2,y1,r.w-4,Math.max(8,y2-y1),6);g.shadowBlur=0;
+      if(y2-y1>18){g.fillStyle=doneN?'#06210f':'#14121f';g.fillText(nm(m),r.x+r.w/2,y2-8);
+        if(S.f&&S.f[i]&&S.s[i].length===1&&y2-y1>36)g.fillText(S.f[i],r.x+r.w/2,y2-26)}})}
+  g.restore();
+  // linha de toque
+  g.fillStyle=waitSince?'#a78bfa':'#4c4470';g.fillRect(0,top-3,W,3);
+  // teclado
+  const now=performance.now(),tgt=step<S.s.length&&(mode!=='stop'||t>0)&&starts[step]-t<1.2?S.s[step].map(fit):[];
+  const fx=m=>{const f=keyFx[m];return f&&f.until>now?f.c:null};
+  wh.forEach((m,i)=>{const f=fx(m);
+    g.fillStyle=f==='good'?'#86efac':f==='wrong'?'#fca5a5':f==='down'?'#c4b5fd':tgt.includes(m)?'#c4b5fd':heardSet.has(pc(m))?'#d4d4d8':'#fff';
+    g.fillRect(i*ww+1,top,ww-2,KB-2);
+    g.fillStyle='#555';g.font='600 '+Math.min(12,ww*.4)+'px system-ui';g.textAlign='center';g.fillText(nm(m),i*ww+ww/2,H-8)});
+  for(let m=LOW;m<=HIGH;m++)if(BLACK.includes(pc(m))){const r=keyRect(m),f=fx(m);
+    g.fillStyle=f==='good'?'#16a34a':f==='wrong'?'#dc2626':f==='down'?'#7c3aed':tgt.includes(m)?'#7c3aed':heardSet.has(pc(m))?'#555':'#111';
+    g.fillRect(r.x,top,r.w,KB*.62)}
+  // aviso grande
+  const msg=banner||(mode==='stop'&&t===0?'Toque ▶ Começar':'');
+  if(msg){g.font='700 22px system-ui';g.textAlign='center';const tw=g.measureText(msg).width+30;
+    g.fillStyle='#14121fdd';rr(W/2-tw/2,24,tw,42,12);g.fillStyle='#f3f0ff';g.fillText(msg,W/2,53)}
 }
-function keyFor(m){while(m<LOW)m+=12;while(m>HIGH)m-=12;return keys[m]}
-function flash(m,c,ms){const k=keyFor(m);if(!k)return;k.classList.add(c);setTimeout(()=>k.classList.remove(c),ms||300)}
+
+function frame(ts){
+  requestAnimationFrame(frame);
+  const dt=Math.min(.1,(ts-(last||ts))/1000);last=ts;
+  const S=song(),n=S.s.length;
+  if(mode==='play'){
+    if(step<n){const nx=starts[step];
+      if(t+dt*speed>=nx){t=nx;if(!waitSince){waitSince=ts;taught=false;banner='Toque '+tgtLabel()}
+        if(!taught&&ts-waitSince>3000)teach()}
+      else t+=dt*speed}
+    else{t+=dt*speed;if(t>endT+.5)finish()}
+  }else if(mode==='demo'){
+    t+=dt*speed;
+    while(demoIdx<n&&starts[demoIdx]<=t){const d=durOf(S,demoIdx)/speed;S.s[demoIdx].forEach(m=>{tone(m,0,d);fxKey(m,'down',d*900)});step=demoIdx+1;demoIdx++}
+    if(ctx)muteUntil=ctx.currentTime+.8;
+    if(t>endT+.5){mode='stop';setBtns();banner='Agora é sua vez: toque ▶ Começar';step=0;t=0}
+  }
+  draw();
+}
+function tgtLabel(){const S=song();const ch=S.s[step];return ch.map(nm).join(' + ')+(S.f&&S.f[step]&&ch.length===1?'  (dedo '+S.f[step]+')':'')}
+// a música parou: o tutorial ensina (toca o som da nota e pisca a tecla)
+function teach(){taught=true;const S=song();if(step>=S.s.length)return;
+  S.s[step].forEach(m=>{tone(m,0,.9);fxKey(m,'down',900)});if(ctx)muteUntil=ctx.currentTime+1.4;
+  say('Ouça: esta é a nota '+S.s[step].map(nm).join(' + ')+'. Agora toque no seu piano.','')}
+function fxKey(m,c,ms){keyFx[fit(m)]={c,until:performance.now()+(ms||300)}}
+function say(x,c){$('fb').textContent=x;$('fb').className='fb '+(c||'')}
+function finish(){mode='stop';setBtns();const S=song();done[S.id]=1;store();tabs();const nx=all()[cur+1];
+  banner='🎉 Muito bem!';say('Música completa! '+(nx?'Próxima: '+nx.t:'Você terminou tudo!'),'ok')}
+function setBtns(){$('playBtn').textContent=mode==='play'?'⏸ Pausar':'▶ '+(t>0&&step<song().s.length?'Continuar':'Começar');$('demoBtn').textContent=mode==='demo'?'⏹ Parar demo':'👀 Assistir com som'}
+
+// recebe as notas ouvidas (0-11) num "ataque"
+function hear(pcs){
+  const S=song();if(mode==='demo'||step>=S.s.length)return;
+  if(mode==='stop'){if(step===0&&t===0){mode='play';setBtns()}else return}
+  if(starts[step]-t>2.0)return; // ainda longe: ignora
+  const tgt=S.s[step],tp=tgt.map(pc);
+  const ok=tp.length>1?tp.every(p=>pcs.includes(p)):pcs[0]===tp[0];
+  if(ok){tgt.forEach(m=>fxKey(m,'good',350));step++;waitSince=null;banner='';say('✔ '+tgt.map(nm).join(' + '),'ok')}
+  else{fxKey(LOW+pcs[0],'wrong',400);say('Ouvi '+pcs.map(nm).join(' + ')+'. A nota é '+tgt.map(nm).join(' + ')+'.','bad');if(waitSince&&!taught)teach()}
+}
+function start(){const S=song();mode='stop';t=0;step=0;demoIdx=0;waitSince=null;banner='';keyFx={};taps.clear();
+  $('ltitle').textContent=S.t;$('ldesc').textContent=S.d||'Música adicionada por você · '+S.s.length+' notas.';$('del').hidden=!S.u;
+  say('');tabs();range();timeline();size();setBtns()}
+$('playBtn').onclick=()=>{unlock();if(mode==='play'){mode='stop'}else{if(step>=song().s.length)start();mode='play';banner=''}setBtns()};
+$('demoBtn').onclick=()=>{unlock();if(mode==='demo'){mode='stop';t=0;step=0;setBtns();return}start();mode='demo';setBtns()};
+$('restart').onclick=start;
+$('speed').onchange=e=>speed=+e.target.value;
+$('del').onclick=()=>{const S=song();if(!S.u)return;if($('del').dataset.c!=='1'){$('del').dataset.c='1';$('del').textContent='Apagar mesmo?';setTimeout(()=>{$('del').dataset.c='';$('del').textContent='🗑'},3000);return}
+  user=user.filter(u=>u.id!==S.id);store();$('del').dataset.c='';$('del').textContent='🗑';cur=0;start()};
+function tabs(){const T=$('tabs');T.innerHTML='';
+  all().forEach((L,i)=>{const b=document.createElement('button');b.className='tab'+(i===cur?' on':'');b.textContent=L.t+(done[L.id]?' ⭐':'');b.onclick=()=>{cur=i;start()};T.appendChild(b)});
+  const a=document.createElement('button');a.className='tab add';a.textContent='＋ Adicionar música';a.onclick=()=>{const p=$('add');p.classList.toggle('open');if(p.classList.contains('open')){pane('pt');p.scrollIntoView({block:'start'})}};T.appendChild(a)}
+
+// tocar na tela
 let taps=new Set(),tapT=0;
-kb.addEventListener('pointerdown',e=>{const t=e.target.closest('[data-m]');if(!t)return;e.preventDefault();const m=+t.dataset.m;
-  tone(m);flash(m,'down',200);if(ctx)muteUntil=ctx.currentTime+.9;
+cv.addEventListener('pointerdown',e=>{const rc=cv.getBoundingClientRect(),x=e.clientX-rc.left,y=e.clientY-rc.top,top=H-KB;if(y<top)return;e.preventDefault();
+  let m=null;if(y<top+KB*.62)for(let k=LOW;k<=HIGH;k++)if(BLACK.includes(pc(k))){const r=keyRect(k);if(x>=r.x&&x<=r.x+r.w){m=k;break}}
+  if(m==null){const wh=whites();m=wh[Math.min(wh.length-1,Math.floor(x/(W/wh.length)))]}
+  tone(m);fxKey(m,'down',200);if(ctx)muteUntil=ctx.currentTime+.9;
   const S=song();if(step>=S.s.length)return;const tp=S.s[step].map(pc);
   if(tp.length>1){clearTimeout(tapT);if(!tp.includes(pc(m))){taps.clear();hear([pc(m)]);return}
     taps.add(pc(m));if(tp.every(p=>taps.has(p))){hear([...taps]);taps.clear()}else tapT=setTimeout(()=>taps.clear(),1500)}
   else hear([pc(m)])});
-
-/* ===== partitura (pauta dupla) ===== */
-const SD=[0,0,1,1,2,3,3,4,4,5,5,6];
-const dia=m=>(Math.floor(m/12)-1)*7+SD[pc(m)];
-const X0=60,DX=36;
-function drawStaff(){
-  const S=song(),w=X0+S.s.length*DX+24,tY=d=>20+(38-d)*5,bY=d=>105+(26-d)*5;
-  const L=(x1,y,x2,c)=>'<line x1="'+x1+'" y1="'+y+'" x2="'+x2+'" y2="'+y+'" stroke="'+(c||'var(--line)')+'" stroke-width="1"/>';
-  let g='';
-  if(step<S.s.length)g+='<rect x="'+(X0+step*DX)+'" y="-20" width="'+DX+'" height="205" rx="6" fill="#a78bfa22"/>';
-  for(let i=0;i<5;i++)g+=L(0,20+i*10,w)+L(0,105+i*10,w);
-  g+='<line x1="1" y1="20" x2="1" y2="145" stroke="var(--line)"/>';
-  g+='<text x="4" y="68" font-size="50" fill="var(--line)">𝄞</text><text x="8" y="137" font-size="36" fill="var(--line)">𝄢</text>';
-  S.s.forEach((ch,i)=>{const x=X0+i*DX+DX/2,col=i<step?'var(--ok)':i===step?'var(--acc)':'var(--ink)';
-    ch.forEach(m=>{const d=dia(m),tre=m>=60,y=tre?tY(d):bY(d),led=k=>L(x-10,tre?tY(k):bY(k),x+10,'var(--ink)');
-      if(tre){for(let k=28;k>=d;k-=2)g+=led(k);for(let k=40;k<=d;k+=2)g+=led(k)}
-      else{for(let k=16;k>=d;k-=2)g+=led(k);for(let k=28;k<=d;k+=2)g+=led(k)}
-      g+='<ellipse cx="'+x+'" cy="'+y+'" rx="6.5" ry="4.6" transform="rotate(-20 '+x+' '+y+')" fill="'+col+'"/>';
-      if(BLACK.includes(pc(m)))g+='<text x="'+(x-17)+'" y="'+(y+5)+'" font-size="14" fill="'+col+'">♯</text>'})});
-  const sv=$('staff');sv.setAttribute('width',w);sv.setAttribute('viewBox','0 -25 '+w+' 215');sv.innerHTML=g;
-  const bx=$('staffbox');bx.scrollLeft=Math.max(0,X0+step*DX-bx.clientWidth/2);
-}
-
-/* ===== lições ===== */
-function tabs(){const T=$('tabs');T.innerHTML='';
-  all().forEach((L,i)=>{const b=document.createElement('button');b.className='tab'+(i===cur?' on':'');b.textContent=L.t+(done[L.id]?' ⭐':'');b.onclick=()=>{cur=i;start()};T.appendChild(b)});
-  const a=document.createElement('button');a.className='tab add';a.textContent='＋ Adicionar música';a.onclick=()=>{const p=$('add');p.classList.toggle('open');if(p.classList.contains('open')){pane('pt');p.scrollIntoView({block:'start'})}};T.appendChild(a)}
-function render(){
-  const S=song();
-  Object.values(keys).forEach(k=>{k.classList.remove('tgt');const f=k.querySelector('.fing');if(f)f.remove()});
-  if(step<S.s.length){S.s[step].forEach(m=>{const k=keyFor(m);if(k)k.classList.add('tgt')});
-    if(S.f&&S.f[step]){const k=keyFor(S.s[step][0]);if(k){const e=document.createElement('span');e.className='fing';e.textContent=S.f[step];k.appendChild(e)}}}
-  drawStaff();
-}
-function say(t,c){$('fb').textContent=t;$('fb').className='fb '+(c||'')}
-// recebe as notas ouvidas (0-11) num "ataque"
-function hear(pcs){
-  const S=song();if(step>=S.s.length)return;
-  const tgt=S.s[step],tp=tgt.map(pc);
-  const ok=tp.length>1?tp.every(p=>pcs.includes(p)):pcs[0]===tp[0];
-  if(ok){tgt.forEach(m=>flash(m,'good'));step++;
-    if(step>=S.s.length){done[S.id]=1;store();tabs();const nx=all()[cur+1];say('🎉 Música completa! '+(nx?'Próxima: '+nx.t:'Você terminou tudo!'),'ok')}
-    else say('✔ Isso! '+tgt.map(nm).join(' + '),'ok');
-    render();
-  }else{flash(LOW+pcs[0],'wrong');say('Ouvi '+pcs.map(nm).join(' + ')+'. A nota é '+tgt.map(nm).join(' + ')+'.','bad')}
-}
-function start(){const S=song();stopPlay();step=0;taps.clear();$('ltitle').textContent=S.t;$('ldesc').textContent=S.d||'Música adicionada por você · '+S.s.length+' notas.';
-  $('llearn').textContent='Você aprende: '+(S.l||'ler e tocar uma música nova');$('del').hidden=!S.u;say('');tabs();buildKb();render()}
-$('restart').onclick=start;
-$('del').onclick=()=>{const S=song();if(!S.u)return;if($('del').dataset.c!=='1'){$('del').dataset.c='1';$('del').textContent='Toque de novo para apagar';setTimeout(()=>{$('del').dataset.c='';$('del').textContent='🗑 Apagar'},3000);return}
-  user=user.filter(u=>u.id!==S.id);store();$('del').dataset.c='';$('del').textContent='🗑 Apagar';cur=0;start()};
 
 /* ===== detecção de nota ===== */
 // autocorrelação: acha de quanto em quanto tempo a onda se repete = frequência
@@ -261,35 +288,35 @@ function pitchAC(x,s,n,sr){
   return sr/(best+sh)}
 const f2m=f=>Math.round(69+12*Math.log2(f/440));
 
+
 /* ===== microfone ao vivo ===== */
 let an,td,fd,sr,running=false,micStream=null,recording=false;
 async function startMic(){
   if(running)return true;
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('mstat').textContent='Aqui o microfone não está disponível. Abra o app pelo link do site ou pelo arquivo no Chrome.';return false}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('mstat').textContent='Aqui o microfone não está disponível. Abra o app pelo link do site.';return false}
   try{
     const c=audio();
     micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
     const src=c.createMediaStreamSource(micStream);
     an=c.createAnalyser();an.fftSize=8192;an.smoothingTimeConstant=0;src.connect(an);
     sr=c.sampleRate;td=new Float32Array(an.fftSize);fd=new Float32Array(an.frequencyBinCount);
-    running=true;$('micBtn').textContent='🎤 Ouvindo…';$('micBtn').disabled=true;
-    $('mstat').textContent='Calibrando o silêncio… fique 1 segundo sem tocar.';loop();return true;
-  }catch(e){$('mstat').textContent='Microfone bloqueado aqui. Dentro do Claude ele não funciona: abra o app pelo link do site (ou pelo arquivo no Chrome) e toque em Permitir.';return false}
+    running=true;$('micBtn').textContent='🎤 Ouvindo';$('micBtn').disabled=true;
+    $('mstat').textContent='Calibrando o silêncio… fique 1 segundo sem tocar.';micLoop();return true;
+  }catch(e){$('mstat').textContent='Microfone bloqueado. Abra o app pelo link do site (fora do Claude) e toque em Permitir.';return false}
 }
 $('micBtn').onclick=startMic;
 function chroma(){an.getFloatFrequencyData(fd);const ch=new Array(12).fill(0),bin=sr/an.fftSize;
   for(let m=48;m<=84;m++){const k=Math.round(440*Math.pow(2,(m-69)/12)/bin);let v=0;for(let j=k-1;j<=k+1;j++)v=Math.max(v,Math.pow(10,fd[j]/20));ch[pc(m)]+=v}
   return ch}
-let noise=0,calib=0,calN=0,floor=1,armed=true,hist=[],frame=0,lastHeard=null;
-function loop(){
-  requestAnimationFrame(loop);if(++frame%2)return;
+let noise=0,calib=0,calN=0,floor=1,armed=true,hist=[],mf=0,lastHeard=null;
+function micLoop(){
+  requestAnimationFrame(micLoop);if(++mf%2)return;
   an.getFloatTimeDomainData(td);
   let r=0;for(let i=td.length-2048;i<td.length;i++)r+=td[i]*td[i];r=Math.sqrt(r/2048);
   $('lvl').style.width=Math.min(100,r*600)+'%';
-  if(calN<30){calib+=r;calN++;if(calN===30){noise=calib/30;$('mstat').textContent='Pronto! Toque a nota roxa no seu piano.'}return}
+  if(calN<30){calib+=r;calN++;if(calN===30){noise=calib/30;$('mstat').textContent='Pronto! Toque ▶ Começar (ou já toque a primeira nota).'}return}
   if(recording||ctx.currentTime<muteUntil){hist=[];return}
   const thr=Math.max(noise*4,.006);
-  // novo ataque: o volume cai até o silêncio ou sobe bem acima do ponto mais baixo
   if(!armed){floor=Math.min(floor,r);if(r<thr||(r>floor*2.2&&r>thr*1.5)){armed=true;hist=[]}}
   if(r<thr){hist=[];show(null);return}
   const S=song(),tgt=S.s[Math.min(step,S.s.length-1)];
@@ -305,9 +332,7 @@ function loop(){
   }
 }
 function fire(pcs,r){armed=false;floor=r;hist=[];hear(pcs)}
-function show(pcs,m){
-  const txt=pcs?(m!=null?nmo(m):pcs.map(nm).join(' ')):'—';if(txt===lastHeard)return;lastHeard=txt;$('heard').textContent=txt;
-  Object.values(keys).forEach(k=>k.classList.remove('heard'));if(pcs)pcs.forEach(p=>{const k=keyFor(LOW+p);if(k)k.classList.add('heard')})}
+function show(pcs,m){const txt=pcs?(m!=null?nmo(m):pcs.map(nm).join(' ')):'—';if(txt===lastHeard)return;lastHeard=txt;$('heard').textContent=txt;heardSet=new Set(pcs||[])}
 
 /* ===== adicionar músicas ===== */
 function pane(id){document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id===id));document.querySelectorAll('.seg button').forEach(b=>b.className='btn '+(b.dataset.p===id?'':'ghost'))}
@@ -418,7 +443,7 @@ $('recBtn').onclick=async()=>{
   rec.onstop=async()=>{recording=false;const b=new Blob(chunks,{type:rec.mimeType});rec=null;$('recBtn').textContent='⏺ Gravar pelo microfone';await useAudio(await b.arrayBuffer(),'Música gravada')};
   rec.start();$('recBtn').textContent='⏹ Parar e descobrir as notas';ast('Gravando… toque ou cante a melodia.')};
 
-start();
+start();requestAnimationFrame(frame);
 </script>
 </body>
 </html>
