@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Piano do Zero</title>
+<meta name="claude:search" content="Aplicativo web que ensina piano para iniciantes adultos: a pessoa toca no próprio piano e o app ouve pelo microfone e confere a nota. Mostra partitura, toca as músicas com som de piano, deixa adicionar partituras (MusicXML ou digitando as notas) e transcreve as notas de uma melodia gravada ou de um arquivo de áudio. Parecido com Simply Piano ou Yousician.">
+<style>
+:root{--bg:#14121f;--card:#1e1b2e;--ink:#f3f0ff;--mute:#9a94b8;--acc:#a78bfa;--ok:#4ade80;--bad:#f87171;--key:#fff;--line:#6f6891}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;padding:14px;max-width:820px;margin:auto;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+h1{font-size:22px}
+.sub{color:var(--mute);font-size:13px;margin-bottom:12px}
+.btn{background:var(--acc);color:#14121f;border:0;border-radius:10px;padding:9px 14px;font-weight:600;font-size:14px;cursor:pointer}
+.btn.ghost{background:#2a2640;color:var(--ink)}
+.btn:disabled{opacity:.6}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px}
+</style>
+</head>
+<body>
+<style>
+.mic{display:flex;align-items:center;gap:12px}
+.mic .big{font-size:28px;font-weight:800;min-width:96px;text-align:center}
+.meter{height:8px;background:#2a2640;border-radius:4px;overflow:hidden;margin-top:8px}
+.meter i{display:block;height:100%;width:0;background:var(--acc)}
+.mstat{font-size:12px;color:var(--mute);margin-top:4px}
+</style>
+<h1>🎹 Piano do Zero</h1>
+<div class="sub">Toque no seu piano a nota roxa. O app ouve e confere.</div>
+<div class="card mic">
+  <div class="big" id="heard">—</div>
+  <div style="flex:1">
+    <button class="btn" id="micBtn">🎤 Ativar microfone</button>
+    <div class="meter"><i id="lvl"></i></div>
+    <div class="mstat" id="mstat">Deixe o celular ou o computador perto do piano.</div>
+  </div>
+</div>
+
+<style>
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px}
+.tab{flex:none;background:var(--card);color:var(--ink);border:1px solid #33304a;border-radius:20px;padding:7px 13px;font-size:14px;cursor:pointer}
+.tab.on{background:var(--acc);color:#14121f;border-color:var(--acc);font-weight:600}
+.tab.add{border-style:dashed;color:var(--acc)}
+.card h2{font-size:17px;margin-bottom:4px}
+.card p{color:var(--mute);font-size:14px}
+.learn{margin-top:8px;font-size:13px;color:var(--acc)}
+</style>
+<div class="tabs" id="tabs"></div>
+<div class="card" id="lesson">
+  <h2 id="ltitle"></h2>
+  <p id="ldesc"></p>
+  <div class="learn" id="llearn"></div>
+  <div class="row">
+    <button class="btn" id="playNote">🔊 Ouvir a nota</button>
+    <button class="btn ghost" id="playSong">▶ Ouvir a música</button>
+    <button class="btn ghost" id="restart">↺ Recomeçar</button>
+    <button class="btn ghost" id="del" hidden>🗑 Apagar</button>
+  </div>
+</div>
+
+<style>
+.staffbox{overflow-x:auto;background:var(--card);border-radius:12px;margin-bottom:8px;scroll-behavior:smooth}
+.fb{min-height:26px;font-size:15px;margin-bottom:6px;font-weight:600}
+.fb.ok{color:var(--ok)}.fb.bad{color:var(--bad)}
+</style>
+<div class="staffbox" id="staffbox"><svg id="staff" height="215"></svg></div>
+<div class="fb" id="fb"></div>
+
+<style>
+.kb{position:relative;display:flex;height:180px;border-radius:0 0 10px 10px;overflow:hidden;background:#000;padding:0 0 3px}
+.w{flex:1;background:var(--key);border:1px solid #bbb;border-radius:0 0 6px 6px;position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:6px;color:#555;font-size:10px;touch-action:none}
+.w.down,.w.heard{background:#d8d8d8}
+.w.tgt{background:#c4b5fd;box-shadow:inset 0 0 0 3px var(--acc)}
+.w.good{background:#86efac}.w.wrong{background:#fca5a5}
+.b{position:absolute;top:0;height:62%;background:#111;border-radius:0 0 5px 5px;z-index:2;touch-action:none}
+.b.down,.b.heard{background:#555}
+.b.tgt{background:#7c3aed;box-shadow:0 0 0 2px var(--acc)}
+.b.good{background:#16a34a}.b.wrong{background:#dc2626}
+.fing{position:absolute;top:8px;font-weight:700;color:#4c1d95;font-size:15px}
+.nn{font-weight:600}
+.hint{color:var(--mute);font-size:12px;margin:10px 0 16px}
+</style>
+<div class="kb" id="kb"></div>
+<div class="hint">A oitava não importa: qualquer Dó do seu piano conta como Dó. Sem piano por perto? Toque na tela.</div>
+
+<style>
+#add{display:none}
+#add.open{display:block}
+.seg{display:flex;gap:6px;margin:8px 0 12px;flex-wrap:wrap}
+.seg button{flex:1;min-width:120px}
+.pane{display:none}.pane.on{display:block}
+input[type=text],textarea{width:100%;background:#14121f;color:var(--ink);border:1px solid #33304a;border-radius:8px;padding:9px;font:15px system-ui;-webkit-user-select:text;user-select:text}
+textarea{height:110px;margin-top:8px}
+.small{font-size:12px;color:var(--mute);margin-top:8px}
+.addst{font-size:14px;margin-top:10px;min-height:20px}
+</style>
+<div class="card" id="add">
+  <h2>＋ Adicionar música</h2>
+  <div class="seg">
+    <button class="btn ghost" data-p="pt">✍️ Digitar notas</button>
+    <button class="btn ghost" data-p="px">📄 Arquivo de partitura</button>
+    <button class="btn ghost" data-p="pa">👂 Ouvir uma música</button>
+  </div>
+  <div class="pane" id="pt">
+    <input type="text" id="tname" placeholder="Nome da música">
+    <textarea id="tnotes" placeholder="Ex.: Mi Mi Fá Sol Sol Fá Mi Ré Dó   (acorde: Dó+Mi+Sol, oitava: Dó5, sustenido: Fá#)"></textarea>
+    <div class="small">Aceita Dó Ré Mi Fá Sol Lá Si ou C D E F G A B. Sem número = oitava 4 (a do meio).</div>
+    <div class="row"><button class="btn" id="tsave">Salvar e praticar</button><button class="btn ghost" id="tplay">▶ Ouvir</button></div>
+  </div>
+  <div class="pane" id="px">
+    <p>Envie uma partitura em <b>MusicXML</b> (.musicxml, .xml ou .mxl). O app usa a mão direita (pauta de cima).</p>
+    <div class="small">Onde achar: no MuseScore.com, baixe como "MusicXML"; ou abra qualquer partitura no MuseScore (grátis) e exporte. PDF e foto ainda não funcionam.</div>
+    <div class="row"><input type="file" id="xfile" accept=".xml,.musicxml,.mxl,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml"></div>
+  </div>
+  <div class="pane" id="pa">
+    <p>Grave uma melodia pelo microfone ou envie um arquivo de áudio (mp3, wav, m4a). O app descobre as notas.</p>
+    <div class="small">Funciona bem com uma nota por vez: piano tocando a melodia, alguém cantando ou assobiando. Música completa com banda e vários instrumentos ainda sai imprecisa.</div>
+    <div class="row">
+      <button class="btn" id="recBtn">⏺ Gravar pelo microfone</button>
+      <input type="file" id="afile" accept="audio/*">
+    </div>
+  </div>
+  <div class="addst" id="addst"></div>
+</div>
+
+<script>
+/* ===== notas ===== */
+const NAMES=['Dó','Dó#','Ré','Ré#','Mi','Fá','Fá#','Sol','Sol#','Lá','Lá#','Si'];
+const BLACK=[1,3,6,8,10];
+const pc=m=>((m%12)+12)%12;
+const nm=m=>NAMES[pc(m)];
+const nmo=m=>nm(m)+(Math.floor(m/12)-1);
+const $=id=>document.getElementById(id);
+const N={C:60,D:62,E:64,F:65,G:67,A:69,B:71};
+const seq=s=>s.split(' ').map(x=>[N[x]]);
+const BUILT=[
+ {id:'L0',t:'1 · Achando o Dó',d:'O Dó é a tecla branca logo à esquerda de cada grupo de 2 teclas pretas. Toque o Dó 3 vezes no seu piano.',l:'Geografia do teclado: grupos de 2 e 3 teclas pretas',s:[[60],[60],[60]]},
+ {id:'L1',t:'2 · Dó Ré Mi',d:'Três teclas brancas seguidas, subindo e descendo. Dedos 1, 2 e 3 da mão direita.',l:'Notas vizinhas, subir e descer, dedilhado',s:seq('C D E E D C'),f:[1,2,3,3,2,1]},
+ {id:'L2',t:'3 · Cinco dedos',d:'Cada dedo da mão direita numa tecla, de Dó a Sol.',l:'Posição de mão e escala de 5 notas',s:seq('C D E F G F E D C'),f:[1,2,3,4,5,4,3,2,1]},
+ {id:'L3',t:'4 · Ode à Alegria',d:'Sua primeira música (Beethoven). Só usa Mi, Fá, Sol, Ré e Dó.',l:'Ler melodia, repetição e frases',s:seq('E E F G G F E D C C D E D C C'),dur:[.5,.5,.5,.5,.5,.5,.5,.5,.5,.5,.5,.5,.75,.25,1]},
+ {id:'L4',t:'5 · Primeiro acorde',d:'Dó, Mi e Sol juntos = Dó maior (dedos 1, 3, 5). Depois Fá maior e Sol maior.',l:'Tríades: raiz + terça + quinta',s:[[60,64,67],[65,69,72],[67,71,74],[60,64,67]],dur:[1,1,1,1.5]}
+];
+let user=[],done={};
+try{user=JSON.parse(localStorage.getItem('piano-songs')||'[]');done=JSON.parse(localStorage.getItem('piano-done')||'{}')}catch(e){}
+const store=()=>{try{localStorage.setItem('piano-songs',JSON.stringify(user));localStorage.setItem('piano-done',JSON.stringify(done))}catch(e){}};
+const all=()=>BUILT.concat(user);
+let cur=0,step=0;
+const song=()=>all()[cur];
+const durOf=(S,i)=>(S.dur&&S.dur[i])||.55;
+
+/* ===== som (piano sintetizado) ===== */
+let ctx=null,unlocked=false,muteUntil=0,timers=[];
+function audio(){if(!ctx){try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ctx&&ctx.state==='suspended')ctx.resume();return ctx}
+function silentWav(){const n=4410,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,44100,true);v.setUint32(28,88200,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+// no iPhone, tocar um <audio> silencioso faz o som sair mesmo com a chave de silencioso ligada
+function unlock(){audio();if(unlocked)return;unlocked=true;try{const a=new Audio(silentWav());a.loop=true;a.play().catch(()=>{})}catch(e){}}
+addEventListener('pointerdown',unlock,{capture:true});
+function tone(m,t,len){const c=audio();if(!c)return;t=t||c.currentTime;len=len||1;
+  const f=440*Math.pow(2,(m-69)/12),out=c.createGain(),lp=c.createBiquadFilter();
+  out.gain.value=.22;lp.type='lowpass';lp.frequency.setValueAtTime(Math.min(9000,f*9),t);lp.frequency.exponentialRampToValueAtTime(Math.min(9000,f*3),t+.6);
+  lp.connect(out);out.connect(c.destination);
+  const end=t+len+1;
+  [[1,1,1.8],[2,.55,1.1],[3,.28,.8],[4,.14,.55],[5,.07,.4]].forEach(([k,a,dec])=>{const o=c.createOscillator(),g=c.createGain();
+    o.frequency.value=f*k*(1+.0005*k*k);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+.004);
+    g.gain.exponentialRampToValueAtTime(a*.35,t+dec*.35);g.gain.setValueAtTime(a*.35,t+Math.max(len,dec*.35));g.gain.exponentialRampToValueAtTime(.0001,end);
+    o.connect(g);g.connect(lp);o.start(t);o.stop(end+.05)})}
+function stopPlay(){timers.forEach(clearTimeout);timers=[]}
+function playSteps(S,from,to){const c=audio();if(!c)return;stopPlay();let t=c.currentTime+.08;
+  for(let i=from;i<to;i++){const ch=S.s[i],d=durOf(S,i);ch.forEach(m=>tone(m,t,d));
+    timers.push(setTimeout(()=>ch.forEach(m=>flash(m,'down',Math.max(150,d*800))),(t-c.currentTime)*1000));t+=d}
+  muteUntil=t+.6}
+$('playNote').onclick=()=>{const S=song();if(step<S.s.length)playSteps(S,step,step+1)};
+$('playSong').onclick=()=>playSteps(song(),0,song().s.length);
+
+/* ===== teclado na tela ===== */
+const kb=$('kb');let keys={},LOW=60,HIGH=83;
+function buildKb(){
+  const ms=song().s.flat();let lo=Math.min(...ms),hi=Math.max(...ms);
+  LOW=12*Math.floor(lo/12);HIGH=12*Math.floor(hi/12)+11;if(HIGH-LOW<23)HIGH=LOW+23;if(HIGH-LOW>35)HIGH=LOW+35;
+  kb.innerHTML='';keys={};
+  const wh=[];for(let m=LOW;m<=HIGH;m++)if(!BLACK.includes(pc(m)))wh.push(m);
+  const W=100/wh.length;
+  wh.forEach(m=>{const e=document.createElement('div');e.className='w';e.dataset.m=m;e.innerHTML='<span class="nn">'+(pc(m)===0?nmo(m):nm(m))+'</span>';kb.appendChild(e);keys[m]=e});
+  wh.forEach((m,i)=>{const n=m+1;if(n<=HIGH&&BLACK.includes(pc(n))){const e=document.createElement('div');e.className='b';e.dataset.m=n;e.style.width=W*.6+'%';e.style.left=((i+1)*W-W*.3)+'%';kb.appendChild(e);keys[n]=e}});
+}
+function keyFor(m){while(m<LOW)m+=12;while(m>HIGH)m-=12;return keys[m]}
+function flash(m,c,ms){const k=keyFor(m);if(!k)return;k.classList.add(c);setTimeout(()=>k.classList.remove(c),ms||300)}
+let taps=new Set(),tapT=0;
+kb.addEventListener('pointerdown',e=>{const t=e.target.closest('[data-m]');if(!t)return;e.preventDefault();const m=+t.dataset.m;
+  tone(m);flash(m,'down',200);if(ctx)muteUntil=ctx.currentTime+.9;
+  const S=song();if(step>=S.s.length)return;const tp=S.s[step].map(pc);
+  if(tp.length>1){clearTimeout(tapT);if(!tp.includes(pc(m))){taps.clear();hear([pc(m)]);return}
+    taps.add(pc(m));if(tp.every(p=>taps.has(p))){hear([...taps]);taps.clear()}else tapT=setTimeout(()=>taps.clear(),1500)}
+  else hear([pc(m)])});
+
+/* ===== partitura (pauta dupla) ===== */
+const SD=[0,0,1,1,2,3,3,4,4,5,5,6];
+const dia=m=>(Math.floor(m/12)-1)*7+SD[pc(m)];
+const X0=60,DX=36;
+function drawStaff(){
+  const S=song(),w=X0+S.s.length*DX+24,tY=d=>20+(38-d)*5,bY=d=>105+(26-d)*5;
+  const L=(x1,y,x2,c)=>'<line x1="'+x1+'" y1="'+y+'" x2="'+x2+'" y2="'+y+'" stroke="'+(c||'var(--line)')+'" stroke-width="1"/>';
+  let g='';
+  if(step<S.s.length)g+='<rect x="'+(X0+step*DX)+'" y="-20" width="'+DX+'" height="205" rx="6" fill="#a78bfa22"/>';
+  for(let i=0;i<5;i++)g+=L(0,20+i*10,w)+L(0,105+i*10,w);
+  g+='<line x1="1" y1="20" x2="1" y2="145" stroke="var(--line)"/>';
+  g+='<text x="4" y="68" font-size="50" fill="var(--line)">𝄞</text><text x="8" y="137" font-size="36" fill="var(--line)">𝄢</text>';
+  S.s.forEach((ch,i)=>{const x=X0+i*DX+DX/2,col=i<step?'var(--ok)':i===step?'var(--acc)':'var(--ink)';
+    ch.forEach(m=>{const d=dia(m),tre=m>=60,y=tre?tY(d):bY(d),led=k=>L(x-10,tre?tY(k):bY(k),x+10,'var(--ink)');
+      if(tre){for(let k=28;k>=d;k-=2)g+=led(k);for(let k=40;k<=d;k+=2)g+=led(k)}
+      else{for(let k=16;k>=d;k-=2)g+=led(k);for(let k=28;k<=d;k+=2)g+=led(k)}
+      g+='<ellipse cx="'+x+'" cy="'+y+'" rx="6.5" ry="4.6" transform="rotate(-20 '+x+' '+y+')" fill="'+col+'"/>';
+      if(BLACK.includes(pc(m)))g+='<text x="'+(x-17)+'" y="'+(y+5)+'" font-size="14" fill="'+col+'">♯</text>'})});
+  const sv=$('staff');sv.setAttribute('width',w);sv.setAttribute('viewBox','0 -25 '+w+' 215');sv.innerHTML=g;
+  const bx=$('staffbox');bx.scrollLeft=Math.max(0,X0+step*DX-bx.clientWidth/2);
+}
+
+/* ===== lições ===== */
+function tabs(){const T=$('tabs');T.innerHTML='';
+  all().forEach((L,i)=>{const b=document.createElement('button');b.className='tab'+(i===cur?' on':'');b.textContent=L.t+(done[L.id]?' ⭐':'');b.onclick=()=>{cur=i;start()};T.appendChild(b)});
+  const a=document.createElement('button');a.className='tab add';a.textContent='＋ Adicionar música';a.onclick=()=>{const p=$('add');p.classList.toggle('open');if(p.classList.contains('open')){pane('pt');p.scrollIntoView({block:'start'})}};T.appendChild(a)}
+function render(){
+  const S=song();
+  Object.values(keys).forEach(k=>{k.classList.remove('tgt');const f=k.querySelector('.fing');if(f)f.remove()});
+  if(step<S.s.length){S.s[step].forEach(m=>{const k=keyFor(m);if(k)k.classList.add('tgt')});
+    if(S.f&&S.f[step]){const k=keyFor(S.s[step][0]);if(k){const e=document.createElement('span');e.className='fing';e.textContent=S.f[step];k.appendChild(e)}}}
+  drawStaff();
+}
+function say(t,c){$('fb').textContent=t;$('fb').className='fb '+(c||'')}
+// recebe as notas ouvidas (0-11) num "ataque"
+function hear(pcs){
+  const S=song();if(step>=S.s.length)return;
+  const tgt=S.s[step],tp=tgt.map(pc);
+  const ok=tp.length>1?tp.every(p=>pcs.includes(p)):pcs[0]===tp[0];
+  if(ok){tgt.forEach(m=>flash(m,'good'));step++;
+    if(step>=S.s.length){done[S.id]=1;store();tabs();const nx=all()[cur+1];say('🎉 Música completa! '+(nx?'Próxima: '+nx.t:'Você terminou tudo!'),'ok')}
+    else say('✔ Isso! '+tgt.map(nm).join(' + '),'ok');
+    render();
+  }else{flash(LOW+pcs[0],'wrong');say('Ouvi '+pcs.map(nm).join(' + ')+'. A nota é '+tgt.map(nm).join(' + ')+'.','bad')}
+}
+function start(){const S=song();stopPlay();step=0;taps.clear();$('ltitle').textContent=S.t;$('ldesc').textContent=S.d||'Música adicionada por você · '+S.s.length+' notas.';
+  $('llearn').textContent='Você aprende: '+(S.l||'ler e tocar uma música nova');$('del').hidden=!S.u;say('');tabs();buildKb();render()}
+$('restart').onclick=start;
+$('del').onclick=()=>{const S=song();if(!S.u)return;if($('del').dataset.c!=='1'){$('del').dataset.c='1';$('del').textContent='Toque de novo para apagar';setTimeout(()=>{$('del').dataset.c='';$('del').textContent='🗑 Apagar'},3000);return}
+  user=user.filter(u=>u.id!==S.id);store();$('del').dataset.c='';$('del').textContent='🗑 Apagar';cur=0;start()};
+
+/* ===== detecção de nota ===== */
+// autocorrelação: acha de quanto em quanto tempo a onda se repete = frequência
+function pitchAC(x,s,n,sr){
+  const minLag=Math.floor(sr/1100),maxLag=Math.min(Math.floor(sr/60),n-32),c=new Float32Array(maxLag+2);
+  for(let lag=minLag;lag<=maxLag+1;lag++){let v=0;for(let i=0;i<n-lag;i++)v+=x[s+i]*x[s+i+lag];c[lag]=v}
+  let e=0;for(let i=0;i<n;i++)e+=x[s+i]*x[s+i];if(e<=0)return -1;
+  let pk=0;for(let l=minLag;l<=maxLag;l++)if(c[l]>pk)pk=c[l];
+  let best=-1;for(let l=minLag+1;l<=maxLag;l++)if(c[l]>c[l-1]&&c[l]>=c[l+1]&&c[l]>.85*pk){best=l;break}
+  if(best<0||c[best]/e<.3)return -1;
+  const a=c[best-1],m=c[best],z=c[best+1],sh=(a-z)/(2*(a-2*m+z))||0;
+  return sr/(best+sh)}
+const f2m=f=>Math.round(69+12*Math.log2(f/440));
+
+/* ===== microfone ao vivo ===== */
+let an,td,fd,sr,running=false,micStream=null,recording=false;
+async function startMic(){
+  if(running)return true;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('mstat').textContent='Aqui o microfone não está disponível. Abra o app pelo link do site ou pelo arquivo no Chrome.';return false}
+  try{
+    const c=audio();
+    micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    const src=c.createMediaStreamSource(micStream);
+    an=c.createAnalyser();an.fftSize=8192;an.smoothingTimeConstant=0;src.connect(an);
+    sr=c.sampleRate;td=new Float32Array(an.fftSize);fd=new Float32Array(an.frequencyBinCount);
+    running=true;$('micBtn').textContent='🎤 Ouvindo…';$('micBtn').disabled=true;
+    $('mstat').textContent='Calibrando o silêncio… fique 1 segundo sem tocar.';loop();return true;
+  }catch(e){$('mstat').textContent='Microfone bloqueado aqui. Dentro do Claude ele não funciona: abra o app pelo link do site (ou pelo arquivo no Chrome) e toque em Permitir.';return false}
+}
+$('micBtn').onclick=startMic;
+function chroma(){an.getFloatFrequencyData(fd);const ch=new Array(12).fill(0),bin=sr/an.fftSize;
+  for(let m=48;m<=84;m++){const k=Math.round(440*Math.pow(2,(m-69)/12)/bin);let v=0;for(let j=k-1;j<=k+1;j++)v=Math.max(v,Math.pow(10,fd[j]/20));ch[pc(m)]+=v}
+  return ch}
+let noise=0,calib=0,calN=0,floor=1,armed=true,hist=[],frame=0,lastHeard=null;
+function loop(){
+  requestAnimationFrame(loop);if(++frame%2)return;
+  an.getFloatTimeDomainData(td);
+  let r=0;for(let i=td.length-2048;i<td.length;i++)r+=td[i]*td[i];r=Math.sqrt(r/2048);
+  $('lvl').style.width=Math.min(100,r*600)+'%';
+  if(calN<30){calib+=r;calN++;if(calN===30){noise=calib/30;$('mstat').textContent='Pronto! Toque a nota roxa no seu piano.'}return}
+  if(recording||ctx.currentTime<muteUntil){hist=[];return}
+  const thr=Math.max(noise*4,.006);
+  // novo ataque: o volume cai até o silêncio ou sobe bem acima do ponto mais baixo
+  if(!armed){floor=Math.min(floor,r);if(r<thr||(r>floor*2.2&&r>thr*1.5)){armed=true;hist=[]}}
+  if(r<thr){hist=[];show(null);return}
+  const S=song(),tgt=S.s[Math.min(step,S.s.length-1)];
+  if(tgt.length>1){
+    hist.push(chroma());if(hist.length<4||!armed)return;
+    const ch=new Array(12).fill(0);hist.forEach(h=>h.forEach((v,i)=>ch[i]+=v));
+    const mx=Math.max(...ch),pcs=ch.map((v,i)=>[v,i]).filter(x=>x[0]>=.3*mx).sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
+    show(pcs.slice(0,3));fire(pcs.slice(0,4),r);
+  }else{
+    const f=pitchAC(td,td.length-2048,2048,sr);if(f<0){show(null);return}
+    const m=f2m(f);hist.push(m);if(hist.length>3)hist.shift();show([pc(m)],m);
+    if(armed&&hist.length===3&&hist.every(x=>pc(x)===pc(m)))fire([pc(m)],r);
+  }
+}
+function fire(pcs,r){armed=false;floor=r;hist=[];hear(pcs)}
+function show(pcs,m){
+  const txt=pcs?(m!=null?nmo(m):pcs.map(nm).join(' ')):'—';if(txt===lastHeard)return;lastHeard=txt;$('heard').textContent=txt;
+  Object.values(keys).forEach(k=>k.classList.remove('heard'));if(pcs)pcs.forEach(p=>{const k=keyFor(LOW+p);if(k)k.classList.add('heard')})}
+
+/* ===== adicionar músicas ===== */
+function pane(id){document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id===id));document.querySelectorAll('.seg button').forEach(b=>b.className='btn '+(b.dataset.p===id?'':'ghost'))}
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>pane(b.dataset.p));
+const ast=(t)=>$('addst').textContent=t;
+function addSong(t,s,dur){const S={id:'u'+Date.now(),u:1,t:t||'Minha música',s,dur};user.push(S);store();$('add').classList.remove('open');cur=all().length-1;start();scrollTo({top:0});say('Música salva! Toque a nota roxa.','ok')}
+// texto: "Mi Mi Fá Sol", "C4 E4 G4", "Dó+Mi+Sol", "Fá#5"
+const PT={do:0,re:2,mi:4,fa:5,sol:7,la:9,si:11,c:0,d:2,e:4,f:5,g:7,a:9,b:11};
+function parseText(txt){const bad=[],s=[];
+  txt.split(/[\s,;|]+/).filter(Boolean).forEach(tok=>{const ch=[];
+    tok.split('+').forEach(p=>{const q=p.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace('♯','#').replace('♭','b');
+      const r=q.match(/^(do|re|mi|fa|sol|la|si|[a-g])(#|b)?(-?\d)?$/);
+      if(!r){bad.push(p);return}
+      ch.push((+(r[3]??4)+1)*12+PT[r[1]]+(r[2]==='#'?1:r[2]==='b'?-1:0))});
+    if(ch.length)s.push(ch)});
+  return {s,bad}}
+let pendingDur=null;
+$('tsave').onclick=()=>{const {s,bad}=parseText($('tnotes').value);
+  if(bad.length){ast('Não entendi: '+bad.slice(0,5).join(', '));return}if(!s.length){ast('Escreva pelo menos uma nota.');return}
+  addSong($('tname').value.trim(),s,pendingDur&&pendingDur.length===s.length?pendingDur:null);pendingDur=null;$('tnotes').value='';$('tname').value='';ast('')};
+$('tplay').onclick=()=>{const {s,bad}=parseText($('tnotes').value);if(bad.length){ast('Não entendi: '+bad.slice(0,5).join(', '));return}
+  playSteps({s,dur:pendingDur&&pendingDur.length===s.length?pendingDur:null},0,s.length)};
+$('tnotes').oninput=()=>{};
+
+// MusicXML
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+async function readXmlFile(file){
+  if(/\.mxl$/i.test(file.name)){
+    if(!window.JSZip)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+    const z=await JSZip.loadAsync(file);let path=null;
+    const cont=z.file('META-INF/container.xml');
+    if(cont){const c=new DOMParser().parseFromString(await cont.async('string'),'application/xml');const rf=c.querySelector('rootfile');if(rf)path=rf.getAttribute('full-path')}
+    if(!path)path=Object.keys(z.files).find(n=>/\.(xml|musicxml)$/i.test(n)&&!n.startsWith('META-INF'));
+    return z.file(path).async('string');
+  }
+  return file.text();
+}
+function parseMusicXML(xml,fname){
+  const doc=new DOMParser().parseFromString(xml,'application/xml');
+  if(doc.querySelector('parsererror'))throw new Error('arquivo inválido');
+  const part=doc.querySelector('part');if(!part)throw new Error('nenhuma parte encontrada');
+  const STEP={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+  let div=1,tempo=90;const s=[],dur=[];
+  const sound=doc.querySelector('sound[tempo]');if(sound)tempo=+sound.getAttribute('tempo')||90;
+  part.querySelectorAll('measure').forEach(meas=>{
+    const dv=meas.querySelector('attributes divisions');if(dv)div=+dv.textContent||1;
+    [...meas.children].forEach(n=>{
+      if(n.tagName!=='note'||n.querySelector('grace'))return;
+      const st=n.querySelector('staff'),vc=n.querySelector('voice');
+      if(st&&st.textContent.trim()!=='1')return;
+      if(vc&&vc.textContent.trim()!=='1')return;
+      const secs=(+(n.querySelector('duration')||{}).textContent||div)/div*60/tempo;
+      if(n.querySelector('rest')){if(dur.length)dur[dur.length-1]+=secs;return}
+      const p=n.querySelector('pitch');if(!p)return;
+      const m=(+p.querySelector('octave').textContent+1)*12+STEP[p.querySelector('step').textContent.trim()]+(+((p.querySelector('alter')||{}).textContent||0));
+      const isChord=!!n.querySelector('chord'),tieStop=n.querySelector('tie[type="stop"]');
+      if(isChord&&s.length){if(!s[s.length-1].includes(m))s[s.length-1].push(m);return}
+      if(tieStop&&s.length&&s[s.length-1].includes(m)){dur[dur.length-1]+=secs;return}
+      s.push([m]);dur.push(secs)})});
+  const title=(doc.querySelector('work-title')||doc.querySelector('movement-title')||{}).textContent||fname.replace(/\.[^.]+$/,'');
+  return {t:title.trim(),s,dur:dur.map(d=>Math.min(Math.max(d,.15),3))};
+}
+$('xfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;ast('Lendo a partitura…');
+  try{const r=parseMusicXML(await readXmlFile(f),f.name);if(!r.s.length)throw new Error('nenhuma nota na pauta de cima');addSong(r.t,r.s,r.dur);ast('')}
+  catch(err){ast('Não consegui ler: '+err.message+'. Confira se é MusicXML.')}e.target.value=''};
+
+// transcrição de áudio (uma nota por vez)
+async function transcribe(buf){
+  ast('Decodificando o áudio…');
+  const SR=11025,oc=new OfflineAudioContext(1,SR,SR);
+  const ab=await new Promise((ok,no)=>{const p=oc.decodeAudioData(buf,ok,no);if(p&&p.catch)p.catch(no)});
+  let x=ab.getChannelData(0);
+  if(ab.numberOfChannels>1){const y=ab.getChannelData(1),z=new Float32Array(x.length);for(let i=0;i<x.length;i++)z[i]=(x[i]+y[i])/2;x=z}
+  const rate=ab.sampleRate,n=512,H=128,F=Math.floor((x.length-n)/H);
+  if(F<10)throw new Error('áudio curto demais');
+  const mid=new Int16Array(F),rms=new Float32Array(F);
+  for(let i=0;i<F;i++){
+    if(i%300===0){ast('Ouvindo as notas… '+Math.round(i/F*100)+'%');await new Promise(r=>setTimeout(r))}
+    const s=i*H;let e=0;for(let j=0;j<n;j++)e+=x[s+j]*x[s+j];rms[i]=Math.sqrt(e/n);
+    const f=pitchAC(x,s,n,rate);mid[i]=f>0?f2m(f):-1}
+  const srt=[...rms].sort((a,b)=>a-b),thr=Math.max(srt[Math.floor(F*.98)]*.08,srt[Math.floor(F*.2)]*2.5,1e-4);
+  for(let i=0;i<F;i++)if(rms[i]<thr||mid[i]<21||mid[i]>108)mid[i]=-1;
+  const md=new Int16Array(F);for(let i=0;i<F;i++){const w=[];for(let j=Math.max(0,i-2);j<=Math.min(F-1,i+2);j++)w.push(mid[j]);w.sort((a,b)=>a-b);md[i]=w[w.length>>1]}
+  const notes=[],sec=H/rate;let c=-1,st=0;
+  const close=i=>{if(c>=0&&i-st>=5)notes.push([c,st,i])};
+  for(let i=0;i<F;i++){
+    let onset=false;
+    if(md[i]===c&&c>=0&&i-st>8){let lo=1e9;for(let j=Math.max(0,i-6);j<i;j++)lo=Math.min(lo,rms[j]);onset=rms[i]>lo*1.8&&rms[i]>thr*1.5}
+    if(md[i]!==c||onset){close(i);c=md[i];st=i}}
+  close(F);
+  if(!notes.length)throw new Error('não achei notas claras');
+  const s=[],dur=[];
+  notes.slice(0,500).forEach((nt,k)=>{s.push([nt[0]]);const nx=notes[k+1];dur.push(Math.min(Math.max(((nx?nx[1]:nt[2])-nt[1])*sec,.12),3))});
+  return {s,dur};
+}
+async function useAudio(buf,name){
+  try{const r=await transcribe(buf);pendingDur=r.dur;pane('pt');$('tname').value=name;$('tnotes').value=r.s.map(c=>nmo(c[0])).join(' ');
+    ast('Encontrei '+r.s.length+' notas. Ouça (▶), corrija o que estiver errado e salve.')}
+  catch(e){ast('Não consegui transcrever: '+e.message+'.')}}
+$('afile').onchange=async e=>{const f=e.target.files[0];if(!f)return;await useAudio(await f.arrayBuffer(),f.name.replace(/\.[^.]+$/,''));e.target.value=''};
+let rec=null,chunks=[];
+$('recBtn').onclick=async()=>{
+  if(rec){rec.stop();return}
+  if(!window.MediaRecorder){ast('Este navegador não grava áudio. Envie um arquivo.');return}
+  if(!await startMic()){ast('Preciso do microfone para gravar. Abra o app pelo link do site.');return}
+  chunks=[];rec=new MediaRecorder(micStream);recording=true;
+  rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  rec.onstop=async()=>{recording=false;const b=new Blob(chunks,{type:rec.mimeType});rec=null;$('recBtn').textContent='⏺ Gravar pelo microfone';await useAudio(await b.arrayBuffer(),'Música gravada')};
+  rec.start();$('recBtn').textContent='⏹ Parar e descobrir as notas';ast('Gravando… toque ou cante a melodia.')};
+
+start();
+</script>
+</body>
+</html>
