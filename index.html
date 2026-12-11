@@ -97,10 +97,12 @@ textarea{height:110px;margin-top:8px}
   <div class="pane" id="pa">
     <p>Envie um arquivo de áudio (mp3, wav, m4a) ou grave pelo microfone. O app descobre as notas e cria o tutorial.</p>
     <div class="row"><select id="amode" style="background:#2a2640;color:var(--ink);border:0;border-radius:10px;padding:9px;font-size:14px">
-      <option value="ai-mel">🤖 Música completa (IA) · só a melodia</option>
-      <option value="ai-both">🤖 Música completa (IA) · duas mãos</option>
+      <option value="oaf-mel">🎹 Piano (IA do Google) · só a melodia</option>
+      <option value="oaf-both">🎹 Piano (IA do Google) · duas mãos</option>
+      <option value="ai-mel">🎤 Voz, violão, outros (IA do Spotify) · melodia</option>
+      <option value="ai-both">🎤 Voz, violão, outros (IA do Spotify) · todas as notas</option>
       <option value="simple">Melodia sozinha (rápido, dá pra editar)</option></select></div>
-    <div class="small">A IA (Basic Pitch, do Spotify) separa várias notas tocadas juntas. Funciona melhor com piano solo; em música com banda e voz, a melodia sai aproximada. Uma música de 3 minutos pode levar 1 a 3 minutos no celular.</div>
+    <div class="small">Para piano, use a IA do Google (Onsets and Frames), treinada só com piano: ótima para gravações de piano solo ou "piano cover" de qualquer música. Para voz e outros instrumentos, use a do Spotify (Basic Pitch). Música com banda inteira sai aproximada. Tudo roda no seu aparelho, de graça; a primeira vez demora mais para baixar a IA.</div>
     <div class="row">
       <button class="btn" id="recBtn">⏺ Gravar pelo microfone</button>
       <input type="file" id="afile" accept="audio/*">
@@ -522,8 +524,25 @@ async function aiTranscribe(buf,mode){
   if(!r.s.length)throw new Error('a IA não achou notas');
   return r;
 }
+// IA de piano do Google (Onsets and Frames)
+const OAF_CKPT='https://storage.googleapis.com/magentadata/js/checkpoints/transcription/onsets_frames_uni';
+let OAF=null,aiLoaded='';
+async function pianoTranscribe(buf,mode){
+  ast('Baixando a IA de piano do Google (só na primeira vez, pode levar 1 minuto)…');
+  if(!window.PianoAI)await loadScript('piano-ai.js');
+  if(!OAF){OAF=new PianoAI.OnsetsAndFrames(OAF_CKPT);await OAF.initialize()}
+  ast('A IA está ouvindo o piano… (uma música inteira pode levar alguns minutos)');
+  const ns=await OAF.transcribeFromAudioFile(new Blob([buf]));
+  const r=toSteps((ns.notes||[]).map(n=>({m:n.pitch,start:n.startTime||0,dur:(n.endTime||0)-(n.startTime||0)})),mode);
+  if(!r.s.length)throw new Error('a IA não achou notas de piano');
+  return r;
+}
 async function useAudio(buf,name){
-  const am=$('amode').value;
+  const am=$('amode').value,kind=am.startsWith('oaf')?'google':am.startsWith('ai')?'spotify':'';
+  if(kind&&aiLoaded&&aiLoaded!==kind){ast('Para trocar de IA, recarregue a página e escolha de novo.');return}
+  if(kind==='google'){aiLoaded=kind;try{const r=await pianoTranscribe(buf,am==='oaf-both'?'both':'mel');addSong(name,r.s,r.dur);ast('')}
+    catch(e){ast('A IA de piano não funcionou ('+(e.message||e)+'). Recarregue a página e tente a IA do Spotify.')}return}
+  if(kind==='spotify')aiLoaded=kind;
   if(am!=='simple'){try{const r=await aiTranscribe(buf,am==='ai-both'?'both':'mel');addSong(name,r.s,r.dur);ast('')}catch(e){ast('Não consegui transcrever: '+e.message+'.')}return}
   try{const r=await transcribe(buf);pendingDur=r.dur;pane('pt');$('tname').value=name;$('tnotes').value=r.s.map(c=>nmo(c[0])).join(' ');
     ast('Encontrei '+r.s.length+' notas. Ouça (▶), corrija o que estiver errado e salve.')}
