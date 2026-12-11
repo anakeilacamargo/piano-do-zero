@@ -95,8 +95,12 @@ textarea{height:110px;margin-top:8px}
     <div class="row"><input type="file" id="xfile" accept=".mid,.midi,.xml,.musicxml,.mxl,audio/midi,audio/x-midi,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml"></div>
   </div>
   <div class="pane" id="pa">
-    <p>Grave uma melodia pelo microfone ou envie um arquivo de áudio (mp3, wav, m4a). O app descobre as notas.</p>
-    <div class="small">Funciona bem com uma nota por vez: piano tocando a melodia, alguém cantando ou assobiando. Música completa com banda e vários instrumentos ainda sai imprecisa.</div>
+    <p>Envie um arquivo de áudio (mp3, wav, m4a) ou grave pelo microfone. O app descobre as notas e cria o tutorial.</p>
+    <div class="row"><select id="amode" style="background:#2a2640;color:var(--ink);border:0;border-radius:10px;padding:9px;font-size:14px">
+      <option value="ai-mel">🤖 Música completa (IA) · só a melodia</option>
+      <option value="ai-both">🤖 Música completa (IA) · duas mãos</option>
+      <option value="simple">Melodia sozinha (rápido, dá pra editar)</option></select></div>
+    <div class="small">A IA (Basic Pitch, do Spotify) separa várias notas tocadas juntas. Funciona melhor com piano solo; em música com banda e voz, a melodia sai aproximada. Uma música de 3 minutos pode levar 1 a 3 minutos no celular.</div>
     <div class="row">
       <button class="btn" id="recBtn">⏺ Gravar pelo microfone</button>
       <input type="file" id="afile" accept="audio/*">
@@ -499,7 +503,28 @@ async function transcribe(buf){
   notes.slice(0,500).forEach((nt,k)=>{s.push([nt[0]]);const nx=notes[k+1];dur.push(Math.min(Math.max(((nx?nx[1]:nt[2])-nt[1])*sec,.12),3))});
   return {s,dur};
 }
+// IA de transcrição (Basic Pitch): carrega só quando usada
+let BPmodel=null;
+async function aiTranscribe(buf,mode){
+  ast('Carregando a IA (só na primeira vez)…');
+  if(!window.BasicPitchLib)await loadScript('basic-pitch.js');
+  const L=window.BasicPitchLib;if(!BPmodel)BPmodel=new L.BasicPitch('model/model.json');
+  ast('Decodificando o áudio…');
+  const oc=new OfflineAudioContext(1,22050,22050);
+  const ab=await new Promise((ok,no)=>{const p=oc.decodeAudioData(buf,ok,no);if(p&&p.catch)p.catch(no)});
+  let x=ab.getChannelData(0);
+  if(ab.numberOfChannels>1){const z=new Float32Array(x.length);for(let c=0;c<ab.numberOfChannels;c++){const y=ab.getChannelData(c);for(let i=0;i<x.length;i++)z[i]+=y[i]/ab.numberOfChannels}x=z}
+  const fr=[],on=[],co=[];
+  await BPmodel.evaluateModel(x,(f,o,c)=>{fr.push(...f);on.push(...o);co.push(...c)},p=>ast('A IA está ouvindo a música… '+Math.round(p*100)+'%'));
+  ast('Montando o tutorial…');
+  const ev=L.noteFramesToTime(L.addPitchBendsToNoteEvents(co,L.outputToNotesPoly(fr,on,.5,.3,11)));
+  const r=toSteps(ev.map(n=>({m:n.pitchMidi,start:n.startTimeSeconds,dur:n.durationSeconds})),mode);
+  if(!r.s.length)throw new Error('a IA não achou notas');
+  return r;
+}
 async function useAudio(buf,name){
+  const am=$('amode').value;
+  if(am!=='simple'){try{const r=await aiTranscribe(buf,am==='ai-both'?'both':'mel');addSong(name,r.s,r.dur);ast('')}catch(e){ast('Não consegui transcrever: '+e.message+'.')}return}
   try{const r=await transcribe(buf);pendingDur=r.dur;pane('pt');$('tname').value=name;$('tnotes').value=r.s.map(c=>nmo(c[0])).join(' ');
     ast('Encontrei '+r.s.length+' notas. Ouça (▶), corrija o que estiver errado e salve.')}
   catch(e){ast('Não consegui transcrever: '+e.message+'.')}}
